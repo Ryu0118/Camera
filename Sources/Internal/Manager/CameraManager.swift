@@ -199,6 +199,8 @@ extension CameraManager {
     func restartSessionIfStopped() { Task {
         guard attributes.isReady, !captureSession.isRunning else { return }
         try? await startCaptureSession()
+        // 待っている間にcancel()された場合は、動かしたセッションを止め直す
+        if !attributes.isReady { _ = captureSession.stopRunningAndReturnNewInstance() }
     }}
 
     private func setupDevice(_ device: any CaptureDevice) throws {

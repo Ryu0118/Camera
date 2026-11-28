@@ -8,6 +8,7 @@
 //
 //  Copyright ©2024 Mijick. All rights reserved.
 
+import AVFoundation
 import Foundation
 
 @MainActor
@@ -54,9 +55,12 @@ extension CameraManagerNotificationCenter {
         parent.restartSessionIfStopped()
     }
 
-    /// 実行時エラーで止まったセッションは自動では戻らないので、動かし直す。
+    /// メディアサービスのリセットで止まったセッションは自動では戻らないので、動かし直す。
+    /// 他の実行時エラーは再試行しても直らず、再起動とエラーを繰り返すので触らない。
     @objc
-    private func handleSessionRuntimeError() {
+    private func handleSessionRuntimeError(_ notification: Notification) {
+        let error = notification.userInfo?[AVCaptureSessionErrorKey] as? AVError
+        guard error?.code == .mediaServicesWereReset else { return }
         parent.restartSessionIfStopped()
     }
 }

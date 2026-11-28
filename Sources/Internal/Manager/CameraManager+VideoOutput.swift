@@ -153,6 +153,8 @@ extension CameraManagerVideoOutput {
         let exportSession = prepareAssetExportSession(asset, fileUrl, videoComposition)
 
         try await exportVideo(exportSession, fileUrl)
+        // 書き出し後は、フィルター前の元ファイルが不要になる（録画ごとに別名なので残り続ける）
+        if fileUrl != nil { try? FileManager.default.removeItem(at: outputFileURL) }
         return fileUrl ?? outputFileURL
     }
 }
