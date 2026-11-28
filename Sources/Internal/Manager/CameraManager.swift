@@ -195,6 +195,14 @@ extension CameraManager {
         await captureSession.startRunning()
     }
 
+    /// 中断・実行時エラーで止まったセッションを動かし直す。準備前（`isReady == false`）や取り消し後は触らない。
+    func restartSessionIfStopped() { Task {
+        guard attributes.isReady, !captureSession.isRunning else { return }
+        try? await startCaptureSession()
+        // 待っている間にcancel()された場合は、動かしたセッションを止め直す
+        if !attributes.isReady { _ = captureSession.stopRunningAndReturnNewInstance() }
+    }}
+
     private func setupDevice(_ device: any CaptureDevice) throws {
         try device.lockForConfiguration()
         device.setExposureMode(
@@ -216,10 +224,10 @@ extension CameraManager {
 extension CameraManager {
     func cancel() {
         attributes.isReady = false
+        notificationCenterManager.reset()
         captureSession = captureSession.stopRunningAndReturnNewInstance()
         motionManager.reset()
         videoOutput.reset()
-        notificationCenterManager.reset()
     }
 }
 

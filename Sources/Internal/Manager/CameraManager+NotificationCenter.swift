@@ -8,6 +8,7 @@
 //
 //  Copyright ©2024 Mijick. All rights reserved.
 
+import AVFoundation
 import Foundation
 
 @MainActor
@@ -26,6 +27,18 @@ extension CameraManagerNotificationCenter {
             name: .AVCaptureSessionWasInterrupted,
             object: parent.captureSession
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleSessionInterruptionEnded),
+            name: .AVCaptureSessionInterruptionEnded,
+            object: parent.captureSession
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleSessionRuntimeError),
+            name: .AVCaptureSessionRuntimeError,
+            object: parent.captureSession
+        )
     }
 }
 
@@ -35,16 +48,28 @@ extension CameraManagerNotificationCenter {
         parent.attributes.lightMode = .off
         parent.videoOutput.reset()
     }
+
+    /// 中断（通話・Siri・広告SDK等）が終わったら、止まったままの入力（マイク含む）を動かし直す。
+    @objc
+    private func handleSessionInterruptionEnded() {
+        parent.restartSessionIfStopped()
+    }
+
+    /// メディアサービスのリセットで止まったセッションは自動では戻らないので、動かし直す。
+    /// 他の実行時エラーは再試行しても直らず、再起動とエラーを繰り返すので触らない。
+    @objc
+    private func handleSessionRuntimeError(_ notification: Notification) {
+        let error = notification.userInfo?[AVCaptureSessionErrorKey] as? AVError
+        guard error?.code == .mediaServicesWereReset else { return }
+        parent.restartSessionIfStopped()
+    }
 }
 
 // MARK: Reset
 
 extension CameraManagerNotificationCenter {
     func reset() {
-        NotificationCenter.default.removeObserver(
-            self,
-            name: .AVCaptureSessionWasInterrupted,
-            object: parent?.captureSession
-        )
+        // cancel()がcaptureSessionを差し替えた後でも確実に外せるよう、objectを指定せず全て外す
+        NotificationCenter.default.removeObserver(self)
     }
 }

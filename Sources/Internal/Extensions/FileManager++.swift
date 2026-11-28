@@ -23,9 +23,8 @@ extension FileManager {
 
 extension FileManager {
     fileprivate static func getFileUrl() -> URL? {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
-            .first?
-            .appendingPathComponent(videoPath)
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent(videoFileName)
     }
 
     fileprivate static func clearPlaceIfTaken(_ url: URL) {
@@ -34,5 +33,6 @@ extension FileManager {
 }
 
 extension FileManager {
-    fileprivate static var videoPath: String { "mijick-camera-video-output.mp4" }
+    /// 録画ごとに別のファイル名にする。固定名だと、前のクリップの移動が済む前に次の録画を始めた時、前のクリップを消してしまう。
+    fileprivate static var videoFileName: String { "mijick-camera-video-output-\(UUID().uuidString).mp4" }
 }
